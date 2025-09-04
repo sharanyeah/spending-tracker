@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Weekly Report - Spending Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-calendar-week me-2 text-primary"></i>
+                Weekly Report
+            </h2>
+            <p class="text-muted">{{ week_start.strftime('%B %d, %Y') }} - {{ week_end.strftime('%B %d, %Y') }}</p>
+        </div>
+    </div>
+
+    <!-- Weekly Summary -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-arrow-up fa-2x text-success mb-3"></i>
+                    <h4 class="text-success">₹{{ weekly_income|round|int }}</h4>
+                    <p class="text-muted mb-0">Weekly Income</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-arrow-down fa-2x text-danger mb-3"></i>
+                    <h4 class="text-danger">₹{{ weekly_expenses|round|int }}</h4>
+                    <p class="text-muted mb-0">Weekly Expenses</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-balance-scale fa-2x {{ 'text-success' if weekly_balance >= 0 else 'text-danger' }} mb-3"></i>
+                    <h4 class="{{ 'text-success' if weekly_balance >= 0 else 'text-danger' }}">₹{{ weekly_balance|round|int }}</h4>
+                    <p class="text-muted mb-0">Weekly Balance</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weekly Goals Progress -->
+    {% if weekly_goals %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-target me-2"></i>Weekly Goals Progress
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% for goal in weekly_goals %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-medium">{{ goal.name }}</span>
+                            <span class="text-muted">₹{{ weekly_balance|round|int }} / ₹{{ goal.target_amount|round|int }}</span>
+                        </div>
+                        {% set progress = (weekly_balance / goal.target_amount * 100) if goal.target_amount > 0 else 0 %}
+                        {% set progress = 100 if progress > 100 else progress %}
+                        <div class="progress">
+                            <div class="progress-bar {{ 'bg-success' if progress >= 100 else 'bg-primary' }}" 
+                                 style="width: {{ progress }}%"></div>
+                        </div>
+                        <small class="text-muted">
+                            {{ progress|round }}% complete
+                            {% if progress >= 100 %}
+                                - Goal Achieved! 🎉
+                            {% endif %}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Weekly Transactions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>This Week's Transactions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if weekly_transactions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th>Category</th>
+                                        <th>Type</th>
+                                        <th class="text-end">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for transaction in weekly_transactions %}
+                                    <tr>
+                                        <td>{{ transaction.date.strftime('%m/%d') }}</td>
+                                        <td>{{ transaction.description }}</td>
+                                        <td>
+                                            <span class="badge bg-light text-dark">{{ transaction.category }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge {{ 'bg-success' if transaction.transaction_type == 'income' else 'bg-danger' }}">
+                                                {{ transaction.transaction_type.title() }}
+                                            </span>
+                                        </td>
+                                        <td class="text-end {{ 'text-success' if transaction.transaction_type == 'income' else 'text-danger' }}">
+                                            {{ '+' if transaction.transaction_type == 'income' else '-' }}₹{{ transaction.amount|round|int }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Transactions This Week</h5>
+                            <p class="text-muted">Start tracking your expenses and income for this week.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+            </a>
+            <a href="{{ url_for('goals') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-bullseye me-2"></i>Manage Goals
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

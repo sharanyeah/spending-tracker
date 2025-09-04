@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Spending Tracker{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="container py-4">
+        <!-- Welcome Header -->
+        <div class="row mb-4">
+            <div class="col">
+                <h1 class="dashboard-title fade-in">Welcome back, {{ user.name }}!</h1>
+                <p class="text-muted fade-in" style="animation-delay: 0.1s;">Here's your financial overview for this month</p>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row g-4 mb-4">
+            <!-- Monthly Overview Card -->
+            <div class="col-md-6 col-lg-4">
+                <div class="stats-card card-hover fade-in" style="animation-delay: 0.2s;">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="icon-wrapper bg-primary bg-opacity-10 text-primary">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="ms-3">
+                                <h6 class="card-title mb-0">Monthly Overview</h6>
+                                <small class="text-muted">Know where your money goes at a glance</small>
+                            </div>
+                        </div>
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="metric">
+                                    <div class="metric-value text-success counter" data-target="{{ monthly_income }}">$0</div>
+                                    <div class="metric-label">Income</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="metric">
+                                    <div class="metric-value text-danger counter" data-target="{{ monthly_expenses }}">$0</div>
+                                    <div class="metric-label">Expenses</div>
+                                </div>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="text-center">
+                            <div class="metric-value {% if monthly_balance >= 0 %}text-success{% else %}text-danger{% endif %} counter" data-target="{{ monthly_balance }}">
+                                $0
+                            </div>
+                            <div class="metric-label">Monthly Balance</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Savings Progress Card -->
+            <div class="col-md-6 col-lg-4">
+                <div class="stats-card card-hover fade-in" style="animation-delay: 0.3s;">
+                    <div class="card-body text-center">
+                        <div class="d-flex align-items-center justify-content-center mb-3">
+                            <div class="icon-wrapper bg-success bg-opacity-10 text-success me-2">
+                                <i class="fas fa-piggy-bank"></i>
+                            </div>
+                            <h6 class="card-title mb-0">Savings Progress</h6>
+                        </div>
+                        <div class="progress-circle-container">
+                            <canvas id="savingsChart" width="120" height="120"></canvas>
+                            <div class="progress-text">
+                                <span class="progress-percentage">{{ "%.0f"|format(savings_progress) }}%</span>
+                                <small class="text-muted">of goal</small>
+                            </div>
+                        </div>
+                        <p class="text-muted mt-3 mb-0">
+                            {% if savings_progress >= 100 %}
+                                🎉 Goal achieved! Great job!
+                            {% elif savings_progress >= 68 %}
+                                You've saved {{ "%.0f"|format(savings_progress) }}% of your goal this month
+                            {% else %}
+                                Keep going! {{ "%.0f"|format(100 - savings_progress) }}% to go
+                            {% endif %}
+                        </p>
+                        <div class="mt-3">
+                            <small class="text-muted">Monthly Goal: ₹{{ savings_goal|round|int }}</small>
+                            <a href="{{ url_for('goals') }}" class="btn btn-outline-primary btn-sm ms-2">
+                                <i class="fas fa-cog me-1"></i>Manage Goals
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats Card -->
+            <div class="col-md-12 col-lg-4">
+                <div class="stats-card card-hover fade-in" style="animation-delay: 0.4s;">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="icon-wrapper bg-info bg-opacity-10 text-info">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                            <div class="ms-3">
+                                <h6 class="card-title mb-0">Quick Stats</h6>
+                                <small class="text-muted">Key insights at a glance</small>
+                            </div>
+                        </div>
+                        
+                        <div class="quick-stat-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Top Category</span>
+                                <span class="fw-medium">
+                                    {% if top_category %}
+                                        {{ top_category.category }} (${{ "%.2f"|format(top_category.total) }})
+                                    {% else %}
+                                        No expenses yet
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="quick-stat-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Largest Expense</span>
+                                <span class="fw-medium">
+                                    {% if largest_expense %}
+                                        ${{ "%.2f"|format(largest_expense.amount) }}
+                                    {% else %}
+                                        $0.00
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="quick-stat-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Transactions</span>
+                                <span class="fw-medium">{{ recent_transactions|length }} recent</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Tips & Quick Actions -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="card card-hover fade-in" style="animation-delay: 0.7s;">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            Smart Money Tips
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="financial-tips">
+                            <div class="tip-item active">
+                                <i class="fas fa-rupee-sign text-success me-2"></i>
+                                <span>Save at least 20% of your income each month for a secure financial future.</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm mt-2" onclick="showNextTip()">
+                            <i class="fas fa-sync-alt me-1"></i>Next Tip
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card card-hover fade-in" style="animation-delay: 0.8s;">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-bolt text-primary me-2"></i>
+                            Quick Actions
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-success btn-sm" onclick="addQuickIncome()">
+                                <i class="fas fa-plus me-2"></i>Add Salary Income
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="addQuickExpense()">
+                                <i class="fas fa-minus me-2"></i>Add Food Expense
+                            </button>
+                            <button class="btn btn-outline-info btn-sm" onclick="viewMonthlyReport()">
+                                <i class="fas fa-chart-line me-2"></i>Monthly Report
+                            </button>
+                            <a href="{{ url_for('weekly_report') }}" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-calendar-week me-2"></i>Weekly Report
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card card-hover fade-in" style="animation-delay: 0.5s;">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Recent Transactions</h5>
+                        <a href="{{ url_for('transactions') }}" class="btn btn-outline-primary btn-sm">View All</a>
+                    </div>
+                    <div class="card-body">
+                        {% if recent_transactions %}
+                            <div class="transaction-list">
+                                {% for transaction in recent_transactions %}
+                                <div class="transaction-item slide-up" style="animation-delay: {{ loop.index * 0.1 }}s;">
+                                    <div class="d-flex align-items-center">
+                                        <div class="transaction-icon {% if transaction.transaction_type == 'income' %}bg-success{% else %}bg-danger{% endif %} bg-opacity-10">
+                                            <i class="fas {% if transaction.transaction_type == 'income' %}fa-arrow-up text-success{% else %}fa-arrow-down text-danger{% endif %}"></i>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <div class="fw-medium">{{ transaction.category }}</div>
+                                            <small class="text-muted">{{ transaction.date.strftime('%B %d, %Y') }}</small>
+                                        </div>
+                                        <div class="transaction-amount {% if transaction.transaction_type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                                            {% if transaction.transaction_type == 'income' %}+{% else %}-{% endif %}${{ "%.2f"|format(transaction.amount) }}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-receipt text-muted" style="font-size: 3rem; opacity: 0.3;"></i>
+                                <p class="text-muted mt-3">No transactions yet. Start by adding your first transaction!</p>
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+                                    <i class="fas fa-plus me-2"></i>Add Transaction
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Badges -->
+            <div class="col-lg-4">
+                <div class="card card-hover fade-in" style="animation-delay: 0.6s;">
+                    <div class="card-header">
+                        <h5 class="mb-0">Your Achievements</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if user.badges %}
+                            <div class="badges-grid">
+                                {% for badge in user.badges %}
+                                <div class="badge-item bounce-in" style="animation-delay: {{ loop.index * 0.1 }}s;">
+                                    <div class="badge-icon">
+                                        {% if badge.icon == 'target' %}
+                                            <i class="fas fa-bullseye"></i>
+                                        {% elif badge.icon == 'money' %}
+                                            <i class="fas fa-dollar-sign"></i>
+                                        {% elif badge.icon == 'chart' %}
+                                            <i class="fas fa-chart-bar"></i>
+                                        {% else %}
+                                            <i class="fas fa-trophy"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="badge-info">
+                                        <div class="badge-name">{{ badge.name }}</div>
+                                        <small class="text-muted">{{ badge.description }}</small>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-3">
+                                <i class="fas fa-trophy text-muted" style="font-size: 2rem; opacity: 0.3;"></i>
+                                <p class="text-muted mt-2 mb-0">Start tracking to earn badges!</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+// Financial tips array
+const financialTips = [
+    {
+        icon: 'fas fa-rupee-sign',
+        color: 'text-success',
+        text: 'Save at least 20% of your income each month for a secure financial future.'
+    },
+    {
+        icon: 'fas fa-piggy-bank',
+        color: 'text-primary',
+        text: 'Start an emergency fund that covers 6 months of your expenses.'
+    },
+    {
+        icon: 'fas fa-chart-line',
+        color: 'text-info',
+        text: 'Track every expense, no matter how small. Small amounts add up over time.'
+    },
+    {
+        icon: 'fas fa-credit-card',
+        color: 'text-warning',
+        text: 'Pay off credit card debt as quickly as possible to avoid high interest.'
+    },
+    {
+        icon: 'fas fa-university',
+        color: 'text-danger',
+        text: 'Invest in index funds for long-term wealth building with lower fees.'
+    }
+];
+
+let currentTipIndex = 0;
+
+function showNextTip() {
+    currentTipIndex = (currentTipIndex + 1) % financialTips.length;
+    const tip = financialTips[currentTipIndex];
+    const tipContainer = document.getElementById('financial-tips');
+    
+    tipContainer.innerHTML = `
+        <div class="tip-item active">
+            <i class="${tip.icon} ${tip.color} me-2"></i>
+            <span>${tip.text}</span>
+        </div>
+    `;
+}
+
+function addQuickIncome() {
+    const modal = document.getElementById('addTransactionModal');
+    const typeSelect = document.getElementById('transactionType');
+    const categoryInput = document.getElementById('transactionCategory');
+    
+    if (modal && typeSelect && categoryInput) {
+        typeSelect.value = 'income';
+        categoryInput.value = 'Salary';
+        new bootstrap.Modal(modal).show();
+    }
+}
+
+function addQuickExpense() {
+    const modal = document.getElementById('addTransactionModal');
+    const typeSelect = document.getElementById('transactionType');
+    const categoryInput = document.getElementById('transactionCategory');
+    
+    if (modal && typeSelect && categoryInput) {
+        typeSelect.value = 'expense';
+        categoryInput.value = 'Food & Dining';
+        new bootstrap.Modal(modal).show();
+    }
+}
+
+function viewMonthlyReport() {
+    window.location.href = '{{ url_for("insights") }}';
+}
+// Initialize savings chart
+document.addEventListener('DOMContentLoaded', function() {
+    const canvas = document.getElementById('savingsChart');
+    const ctx = canvas.getContext('2d');
+    const progress = {{ savings_progress }};
+    
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [progress, 100 - progress],
+                backgroundColor: ['#198754', '#e9ecef'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: false,
+            maintainAspectRatio: false,
+            cutout: '75%',
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    enabled: false
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

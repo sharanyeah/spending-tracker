@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Goals - Spending Tracker{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-bullseye me-2 text-primary"></i>
+                Financial Goals
+            </h2>
+        </div>
+    </div>
+
+    <!-- Add New Goal -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-plus me-2"></i>Add New Goal
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('add_goal') }}" method="POST">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="name" class="form-label">Goal Name</label>
+                                    <input type="text" class="form-control" id="name" name="name" required placeholder="e.g., Monthly Savings">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="target_amount" class="form-label">Target Amount (₹)</label>
+                                    <input type="number" class="form-control" id="target_amount" name="target_amount" required min="1" placeholder="10000">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="goal_type" class="form-label">Goal Type</label>
+                                    <select class="form-select" id="goal_type" name="goal_type">
+                                        <option value="monthly">Monthly</option>
+                                        <option value="weekly">Weekly</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="mb-3">
+                                    <label class="form-label">&nbsp;</label>
+                                    <button type="submit" class="btn btn-primary d-block w-100">
+                                        <i class="fas fa-plus me-1"></i>Add Goal
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="category" class="form-label">Category (Optional)</label>
+                                    <select class="form-select" id="category" name="category">
+                                        <option value="">All Categories</option>
+                                        <option value="Food">Food</option>
+                                        <option value="Transportation">Transportation</option>
+                                        <option value="Entertainment">Entertainment</option>
+                                        <option value="Shopping">Shopping</option>
+                                        <option value="Bills">Bills</option>
+                                        <option value="Healthcare">Healthcare</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Goals -->
+    <div class="row">
+        <div class="col-12">
+            {% if goals %}
+                {% for goal in goals %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h5 class="mb-1">{{ goal.name }}</h5>
+                                <p class="text-muted mb-0">
+                                    Target: ₹{{ goal.target_amount|round|int }}
+                                    {% if goal.category %}
+                                        · Category: {{ goal.category }}
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="badge bg-{{ 'primary' if goal.goal_type == 'monthly' else 'info' }} fs-6">
+                                    {{ goal.goal_type.title() }} Goal
+                                </span>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <small class="text-muted">Created: {{ goal.created_at.strftime('%Y-%m-%d') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-bullseye fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No Goals Set</h4>
+                        <p class="text-muted">Start by adding your first financial goal above.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

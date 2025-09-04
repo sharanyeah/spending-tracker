@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Spending Tracker{% endblock %}
+
+{% block content %}
+<div class="landing-container">
+    <div class="container">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-md-6 col-lg-5">
+                <div class="auth-card fade-in">
+                    <div class="text-center mb-4">
+                        <h1 class="brand-title">
+                            <i class="fas fa-wallet text-primary"></i>
+                            Spending Tracker
+                        </h1>
+                        <h2 class="headline">Take control of your money, effortlessly.</h2>
+                        <p class="subtext">Track your income, expenses, and spending trends—all in one dashboard.</p>
+                    </div>
+
+                    <!-- Auth Tabs -->
+                    <ul class="nav nav-pills nav-fill mb-4" id="authTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="login-tab" data-bs-toggle="pill" data-bs-target="#login" type="button" role="tab">
+                                Login
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="signup-tab" data-bs-toggle="pill" data-bs-target="#signup" type="button" role="tab">
+                                Sign Up
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="authTabsContent">
+                        <!-- Login Form -->
+                        <div class="tab-pane fade show active" id="login" role="tabpanel">
+                            <form method="POST" action="{{ url_for('login') }}">
+                                <div class="mb-3 slide-up" style="animation-delay: 0.1s;">
+                                    <label for="loginEmail" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="loginEmail" name="email" required>
+                                </div>
+                                <div class="mb-3 slide-up" style="animation-delay: 0.2s;">
+                                    <label for="loginPassword" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="loginPassword" name="password" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-lg w-100 hover-scale slide-up" style="animation-delay: 0.3s;">
+                                    Login to Dashboard
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Signup Form -->
+                        <div class="tab-pane fade" id="signup" role="tabpanel">
+                            <form method="POST" action="{{ url_for('register') }}" id="signupForm">
+                                <div class="mb-3 slide-up" style="animation-delay: 0.1s;">
+                                    <label for="signupName" class="form-label">Full Name</label>
+                                    <input type="text" class="form-control" id="signupName" name="name" required>
+                                </div>
+                                <div class="mb-3 slide-up" style="animation-delay: 0.2s;">
+                                    <label for="signupEmail" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="signupEmail" name="email" required>
+                                </div>
+                                <div class="mb-3 slide-up" style="animation-delay: 0.3s;">
+                                    <label for="signupPassword" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="signupPassword" name="password" required minlength="6">
+                                    <div class="password-strength mt-2">
+                                        <div class="strength-bar">
+                                            <div class="strength-fill" id="strengthFill"></div>
+                                        </div>
+                                        <small class="text-muted" id="strengthText">Enter password to see strength</small>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-success btn-lg w-100 hover-scale slide-up" style="animation-delay: 0.4s;">
+                                    Create Account
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Password strength indicator
+document.getElementById('signupPassword').addEventListener('input', function() {
+    const password = this.value;
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthText = document.getElementById('strengthText');
+    
+    let strength = 0;
+    let text = '';
+    let color = '';
+    
+    if (password.length >= 6) strength += 1;
+    if (password.match(/[a-z]/)) strength += 1;
+    if (password.match(/[A-Z]/)) strength += 1;
+    if (password.match(/[0-9]/)) strength += 1;
+    if (password.match(/[^a-zA-Z0-9]/)) strength += 1;
+    
+    switch(strength) {
+        case 0:
+        case 1:
+            text = 'Weak';
+            color = '#dc3545';
+            break;
+        case 2:
+        case 3:
+            text = 'Medium';
+            color = '#ffc107';
+            break;
+        case 4:
+        case 5:
+            text = 'Strong';
+            color = '#198754';
+            break;
+    }
+    
+    strengthFill.style.width = (strength * 20) + '%';
+    strengthFill.style.backgroundColor = color;
+    strengthText.textContent = text;
+    strengthText.style.color = color;
+});
+
+// Set default date in transaction modal
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('transactionDate');
+    if (dateInput) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+    }
+});
+</script>
+{% endblock %}
